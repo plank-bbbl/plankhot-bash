@@ -1,0 +1,47 @@
+name: Build PlankHot Bash
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x86_64
+            runner: ubuntu-latest
+          - target: linux-aarch64
+            runner: ubuntu-24.04-arm
+          - target: android-arm64
+            runner: ubuntu-latest
+          - target: macos-arm64
+            runner: macos-14
+          - target: macos-x86_64
+            runner: macos-26-intel
+          - target: ios-arm64
+            runner: macos-26-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install musl (Linux)
+        if: startsWith(matrix.target, 'linux-')
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
+      - name: Build
+        run: bash build.sh ${{ matrix.target }}
+      - name: Verify
+        run: |
+          tar tzf work-${{ matrix.target }}/plankhot-bash-*.tar.gz
+          mkdir -p /tmp/v && tar xzf work-${{ matrix.target }}/plankhot-bash-*.tar.gz -C /tmp/v
+          file /tmp/v/plankhot-bash
+          # Run it when the runner can execute the binary natively
+          case "${{ matrix.target }}" in
+            linux-*|macos-*) /tmp/v/plankhot-bash --version | head -2; /tmp/v/plankhot-bash -c 'echo ok $BASH_VERSION';;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plankhot-bash-${{ matrix.target }}
+          path: work-${{ matrix.target }}/plankhot-bash-*.tar.gz
