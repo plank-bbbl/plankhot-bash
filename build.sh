@@ -8,11 +8,13 @@ PATCH_MAX=20
 WORK="$(pwd)/work-$TARGET"
 rm -rf "$WORK"; mkdir -p "$WORK"; cd "$WORK"
 
-curl -fsSL -O "https://ftp.gnu.org/gnu/bash/bash-${BASH_VER}.tar.gz"
+dl() { curl -fsSL --retry 5 --retry-delay 5 "$1" -o "$2" || curl -fsSL --retry 5 "https://mirrors.kernel.org/gnu/${1#https://ftp.gnu.org/gnu/}" -o "$2"; }
+dl "https://ftp.gnu.org/gnu/bash/bash-${BASH_VER}.tar.gz" "bash-${BASH_VER}.tar.gz"
 tar xzf "bash-${BASH_VER}.tar.gz"
 cd "bash-${BASH_VER}"
 for i in $(seq -w 1 $PATCH_MAX); do
-  curl -fsSL "https://ftp.gnu.org/gnu/bash/bash-${BASH_VER}-patches/bash53-0${i}" | patch -p0 -s
+  dl "https://ftp.gnu.org/gnu/bash/bash-${BASH_VER}-patches/bash53-0${i}" "/tmp/bash53-0${i}"
+  patch -p0 -s < "/tmp/bash53-0${i}"
 done
 # Branding only: --version line. Upstream copyright/GPL lines untouched.
 sed -i.bak 's/GNU bash, version/PlankHot Bash (based on GNU bash), version/' shell.c version.c
@@ -24,21 +26,9 @@ case "$TARGET" in
     ./configure --disable-nls --without-bash-malloc
     ;;
   android-arm64)
-    # aarch64 musl static binary: runs in Termux and on arm64 Linux.
-    if [ ! -x /tmp/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc ]; then
-      curl -fsSL https://musl.cc/aarch64-linux-musl-cross.tgz | tar xz -C /tmp
-    fi
-    export CC=/tmp/aarch64-linux-musl-cross/bin/aarch64-linux-musl-gcc
-    export CFLAGS="-Os" LDFLAGS="-static"
-    ./configure --host=aarch64-linux-musl --disable-nls --without-bash-malloc \
-      bash_cv_getcwd_malloc=yes \
-      bash_cv_job_control_missing=present \
-      bash_cv_sys_named_pipes=present \
-      bash_cv_ulimit_maxfds=yes \
-      bash_cv_under_sys_siglist=yes \
-      ac_cv_func_strcoll_works=yes \
-      ac_cv_func_working_mktime=yes \
-      gt_cv_int_divbyzero_sigfpe=yes
+    # Built natively on arm64 runner with musl: static binary runs in Termux.
+    export CC=musl-gcc CFLAGS="-Os" LDFLAGS="-static"
+    ./configure --disable-nls --without-bash-malloc
     ;;
   macos-arm64|macos-x86_64)
     export CFLAGS="-Os"
@@ -56,7 +46,8 @@ case "$TARGET" in
       bash_cv_under_sys_siglist=yes \
       ac_cv_func_strcoll_works=yes \
       ac_cv_func_working_mktime=yes \
-      gt_cv_int_divbyzero_sigfpe=yes
+      gt_cv_int_divbyzero_sigfpe=yes \
+      ac_cv_func_getentropy=no
     ;;
   *) echo "unknown target $TARGET"; exit 1;;
 esac

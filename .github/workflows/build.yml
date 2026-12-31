@@ -16,9 +16,9 @@ jobs:
           - target: linux-aarch64
             runner: ubuntu-24.04-arm
           - target: android-arm64
-            runner: ubuntu-latest
+            runner: ubuntu-24.04-arm
           - target: macos-arm64
-            runner: macos-14
+            runner: macos-26
           - target: macos-x86_64
             runner: macos-26-intel
           - target: ios-arm64
@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install musl (Linux)
-        if: startsWith(matrix.target, 'linux-')
+        if: startsWith(matrix.target, 'linux-') || matrix.target == 'android-arm64'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools
       - name: Build
         run: bash build.sh ${{ matrix.target }}
