@@ -30,9 +30,24 @@ case "$TARGET" in
     export CC=musl-gcc CFLAGS="-Os" LDFLAGS="-static"
     ./configure --disable-nls --without-bash-malloc
     ;;
-  macos-arm64|macos-x86_64)
+  macos-x86_64)
     export CFLAGS="-Os"
     ./configure --disable-nls --without-bash-malloc
+    ;;
+  macos-arm64)
+    # Cross-compile on Intel runner (arm64 Mac runners queue forever).
+    export CC="clang -arch arm64 -mmacosx-version-min=11.0"
+    export CFLAGS="-Os"
+    ./configure --host=arm64-apple-darwin --disable-nls --without-bash-malloc \
+      bash_cv_getcwd_malloc=yes \
+      bash_cv_job_control_missing=present \
+      bash_cv_sys_named_pipes=present \
+      bash_cv_ulimit_maxfds=yes \
+      bash_cv_under_sys_siglist=yes \
+      ac_cv_func_strcoll_works=yes \
+      ac_cv_func_working_mktime=yes \
+      gt_cv_int_divbyzero_sigfpe=yes \
+      ac_cv_func_getentropy=no
     ;;
   ios-arm64)
     SDK="$(xcrun --sdk iphoneos --show-sdk-path)"

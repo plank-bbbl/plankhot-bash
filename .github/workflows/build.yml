@@ -18,7 +18,7 @@ jobs:
           - target: android-arm64
             runner: ubuntu-24.04-arm
           - target: macos-arm64
-            runner: macos-26
+            runner: macos-26-intel
           - target: macos-x86_64
             runner: macos-26-intel
           - target: ios-arm64
@@ -39,7 +39,7 @@ jobs:
           file /tmp/v/plankhot-bash
           # Run it when the runner can execute the binary natively
           case "${{ matrix.target }}" in
-            linux-*|macos-*) /tmp/v/plankhot-bash --version | head -2; /tmp/v/plankhot-bash -c 'echo ok $BASH_VERSION';;
+            linux-*|macos-x86_64) /tmp/v/plankhot-bash --version | head -2; /tmp/v/plankhot-bash -c 'echo ok $BASH_VERSION';;
           esac
       - uses: actions/upload-artifact@v4
         with:
